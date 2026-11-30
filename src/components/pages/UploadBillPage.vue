@@ -84,14 +84,16 @@
       <!-- Explicit duration: the motion is on the section's children, not the section itself -->
       <Transition name="form-reveal" :duration="{ enter: 400, leave: 130 }">
       <section v-if="formShown" class="flow-right relative flex flex-col flex-1 min-w-0 min-h-0 border-l border-[#e5e6ea] bg-white">
-        <div class="flex-1 min-h-0 overflow-y-auto">
+        <div ref="scrollEl" class="flex-1 min-h-0 overflow-y-auto">
           <div class="flex flex-col gap-[16px] px-[48px] pt-[24px] pb-[24px]">
             <h2 class="text-[16px] font-medium text-[#03102f] leading-[1.4]">Bill details</h2>
 
             <div class="flex flex-col items-center gap-[24px] w-full">
 
-              <!-- Section: vendor + invoice -->
+              <!-- Section: Payment details -->
               <div class="flex flex-col gap-[16px] w-full">
+                <p class="text-[14px] font-medium text-[#03102f] leading-[1.5]">Payment details</p>
+
                 <!-- Paying to -->
                 <div class="relative flex flex-col gap-[4px] w-full">
                   <span class="field-label">Paying to</span>
@@ -134,6 +136,87 @@
                   </Transition>
                 </div>
 
+                <!-- Payment method -->
+                <div class="relative flex flex-col gap-[4px] w-full">
+                  <span class="field-label">Payment method</span>
+                  <!-- Selected (Figma 49:25391) -->
+                  <div v-if="payMethod" class="flex items-center gap-[16px] w-full px-[12px] py-[8px] rounded-[8px] border border-[#e5e6ea] bg-[#fcfcfd]">
+                    <div class="flex flex-1 min-w-0 flex-col">
+                      <span class="flex items-start gap-[4px]">
+                        <span class="text-[14px] font-medium text-[#03102f] leading-[1.5]">{{ payMethod.name }}</span>
+                        <span class="chip">{{ payMethod.currency }}</span>
+                      </span>
+                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5] truncate">{{ payMethodMeta(payMethod) }}</span>
+                    </div>
+                    <PayMeta :method="payMethod" />
+                    <button type="button" class="sec-btn h-[28px] px-[8px]" @click="toggleMenu('pay')">
+                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5]" style="text-shadow: 0px 1px 1px rgba(0,0,0,0.08);">Change</span>
+                    </button>
+                  </div>
+                  <button v-else type="button" class="field-input justify-between text-left" :aria-expanded="openMenu === 'pay'" @click="toggleMenu('pay')">
+                    <span class="flex-1 text-[#9295a5]">Please select one</span>
+                    <img :src="chevronDownIcon" width="16" height="16" alt="" class="shrink-0 transition-transform duration-200" :class="openMenu === 'pay' ? 'rotate-180' : ''" />
+                  </button>
+                  <!-- Payment method dropdown (Figma 44:17378) -->
+                  <Transition name="dropdown">
+                    <div v-if="openMenu === 'pay'" class="dropdown" :class="payMethod ? 'top-[80px]' : 'top-[68px]'" role="listbox">
+                      <div class="flex flex-col gap-[4px] pb-[8px]">
+                        <button
+                          v-for="m in payMethods"
+                          :key="m.id"
+                          type="button"
+                          role="option"
+                          :aria-selected="payMethod?.id === m.id"
+                          class="dropdown-option"
+                          :class="payMethod?.id === m.id ? 'bg-[#f5f6f9]' : ''"
+                          @click="pickPayMethod(m)"
+                        >
+                          <span class="flex flex-1 min-w-0 flex-col gap-[4px] text-left">
+                            <span class="flex items-center gap-[8px]">
+                              <span class="text-[14px] text-[#03102f] leading-[1.5]">{{ m.name }}</span>
+                              <span class="chip">{{ m.currency }}</span>
+                            </span>
+                            <span class="text-[12px] text-[#61667c] leading-[1.5]">{{ payMethodMeta(m) }}</span>
+                          </span>
+                          <PayMeta :method="m" />
+                        </button>
+                        <button type="button" class="add-new" @click="openMenu = null">
+                          <img :src="plusGreyIcon" width="16" height="16" alt="" />
+                          <span>Add New</span>
+                        </button>
+                      </div>
+                    </div>
+                  </Transition>
+                </div>
+
+                <!-- Schedule payment -->
+                <div class="flex flex-col gap-[4px] w-full">
+                  <div class="flex items-center justify-between h-[20px]">
+                    <span class="field-label">Schedule payment</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      :aria-checked="schedule"
+                      aria-label="Schedule payment"
+                      class="flex items-center w-[26px] h-[15px] rounded-full p-[1.5px] shrink-0 transition-colors duration-150"
+                      :class="schedule ? 'bg-[#2465de] justify-end' : 'bg-[#ccdefe] justify-start'"
+                      @click="schedule = !schedule"
+                    >
+                      <span class="size-[12px] rounded-full bg-white" style="box-shadow: 0px 1px 2px rgba(0,0,0,0.15);" />
+                    </button>
+                  </div>
+                  <span class="field-input" :class="{ 'field-input--disabled': !schedule }">
+                    <img :src="calendarIcon" width="16" height="16" alt="" class="shrink-0" />
+                    <input v-model="scheduleDate" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" class="field-bare disabled:cursor-not-allowed" :disabled="!schedule" aria-label="Scheduled payment date" />
+                  </span>
+                </div>
+              </div>
+
+              <span class="block w-[120px] h-px bg-[#e5e6ea]" />
+
+              <!-- Section: Invoice details -->
+              <div class="flex flex-col gap-[16px] w-full">
+                <p class="text-[14px] font-medium text-[#03102f] leading-[1.5]">Invoice details</p>
                 <!-- Invoice number · dates · category · description — shared design-system inputs (same as Cards) -->
                 <div class="flex flex-col gap-[16px] w-full">
                   <FieldRows :rows="invoiceRows" :values="form" />
@@ -145,7 +228,7 @@
               <!-- Section: Items -->
               <div class="flex flex-col gap-[16px] w-full">
                 <!-- Top: title (+ currency / tax mode settings in Line items mode — Figma 56:32975) -->
-                <div class="flex items-center justify-between gap-[8px] w-full min-h-[30px]">
+                <div class="flex items-center justify-between gap-[8px] w-full" :class="{ 'min-h-[30px]': billMode === 'items' }">
                   <p class="text-[14px] font-medium text-[#03102f] leading-[1.5]">{{ billMode === 'items' ? `Items (${lineItems.length})` : 'Items' }}</p>
                   <div v-if="billMode === 'items'" class="flex items-center gap-[8px] shrink-0">
                     <span class="mini-select w-[81px]">
@@ -183,6 +266,7 @@
                 <!-- Amount (Figma 49:26824) -->
                 <label
                   v-if="billMode === 'total'"
+                  :ref="setTotalEl"
                   class="amount-field relative flex items-center gap-[8px] w-full px-[12px] py-[8px] rounded-[8px] border border-[#a6b3cd] bg-white overflow-hidden cursor-text"
                   style="box-shadow: 0px 1px 3px 0px rgba(0,0,0,0.04);"
                 >
@@ -310,7 +394,7 @@
                   <span class="block w-full h-px bg-[#e5e6ea]" />
 
                   <!-- Subtotal / Total (Figma 56:32691) -->
-                  <div class="flex flex-col gap-[8px] w-full px-[12px] py-[8px] rounded-[8px] bg-[#03102f]">
+                  <div :ref="setTotalEl" class="flex flex-col gap-[8px] w-full px-[12px] py-[8px] rounded-[8px] bg-[#03102f]">
                     <div class="flex items-center justify-between">
                       <span class="text-[12px] font-medium text-[#cbcdd4] leading-[1.5]">Subtotal</span>
                       <span class="text-[14px] text-white leading-[1.4]" style="font-family: 'Reddit Mono', ui-monospace, monospace;">{{ itemsCurrency }} {{ money(itemsSubtotal) }}</span>
@@ -328,99 +412,20 @@
                   </div>
                 </div>
               </div>
-
-              <span class="block w-[120px] h-px bg-[#e5e6ea]" />
-
-              <!-- Section: Payment details -->
-              <div class="flex flex-col gap-[16px] w-full">
-                <p class="text-[14px] font-medium text-[#03102f] leading-[1.5]">Payment details</p>
-
-                <!-- Payment method -->
-                <div class="relative flex flex-col gap-[4px] w-full">
-                  <span class="field-label">Payment method</span>
-                  <!-- Selected (Figma 49:25391) -->
-                  <div v-if="payMethod" class="flex items-center gap-[16px] w-full px-[12px] py-[8px] rounded-[8px] border border-[#e5e6ea] bg-[#fcfcfd]">
-                    <div class="flex flex-1 min-w-0 flex-col">
-                      <span class="flex items-start gap-[4px]">
-                        <span class="text-[14px] font-medium text-[#03102f] leading-[1.5]">{{ payMethod.name }}</span>
-                        <span class="chip">{{ payMethod.currency }}</span>
-                      </span>
-                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5] truncate">{{ payMethodMeta(payMethod) }}</span>
-                    </div>
-                    <PayMeta :method="payMethod" />
-                    <button type="button" class="sec-btn h-[28px] px-[8px]" @click="toggleMenu('pay')">
-                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5]" style="text-shadow: 0px 1px 1px rgba(0,0,0,0.08);">Change</span>
-                    </button>
-                  </div>
-                  <button v-else type="button" class="field-input justify-between text-left" :aria-expanded="openMenu === 'pay'" @click="toggleMenu('pay')">
-                    <span class="flex-1 text-[#9295a5]">Please select one</span>
-                    <img :src="chevronDownIcon" width="16" height="16" alt="" class="shrink-0 transition-transform duration-200" :class="openMenu === 'pay' ? 'rotate-180' : ''" />
-                  </button>
-                  <!-- Payment method dropdown (Figma 44:17378) -->
-                  <Transition name="dropdown">
-                    <div v-if="openMenu === 'pay'" class="dropdown" :class="payMethod ? 'top-[80px]' : 'top-[68px]'" role="listbox">
-                      <div class="flex flex-col gap-[4px] pb-[8px]">
-                        <button
-                          v-for="m in payMethods"
-                          :key="m.id"
-                          type="button"
-                          role="option"
-                          :aria-selected="payMethod?.id === m.id"
-                          class="dropdown-option"
-                          :class="payMethod?.id === m.id ? 'bg-[#f5f6f9]' : ''"
-                          @click="pickPayMethod(m)"
-                        >
-                          <span class="flex flex-1 min-w-0 flex-col gap-[4px] text-left">
-                            <span class="flex items-center gap-[8px]">
-                              <span class="text-[14px] text-[#03102f] leading-[1.5]">{{ m.name }}</span>
-                              <span class="chip">{{ m.currency }}</span>
-                            </span>
-                            <span class="text-[12px] text-[#61667c] leading-[1.5]">{{ payMethodMeta(m) }}</span>
-                          </span>
-                          <PayMeta :method="m" />
-                        </button>
-                        <button type="button" class="add-new" @click="openMenu = null">
-                          <img :src="plusGreyIcon" width="16" height="16" alt="" />
-                          <span>Add New</span>
-                        </button>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-
-                <!-- Schedule payment -->
-                <div class="flex flex-col gap-[4px] w-full">
-                  <div class="flex items-center justify-between h-[20px]">
-                    <span class="field-label">Schedule payment</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      :aria-checked="schedule"
-                      aria-label="Schedule payment"
-                      class="flex items-center w-[26px] h-[15px] rounded-full p-[1.5px] shrink-0 transition-colors duration-150"
-                      :class="schedule ? 'bg-[#2465de] justify-end' : 'bg-[#ccdefe] justify-start'"
-                      @click="schedule = !schedule"
-                    >
-                      <span class="size-[12px] rounded-full bg-white" style="box-shadow: 0px 1px 2px rgba(0,0,0,0.15);" />
-                    </button>
-                  </div>
-                  <span class="field-input" :class="{ 'field-input--disabled': !schedule }">
-                    <img :src="calendarIcon" width="16" height="16" alt="" class="shrink-0" />
-                    <input v-model="scheduleDate" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" class="field-bare disabled:cursor-not-allowed" :disabled="!schedule" aria-label="Scheduled payment date" />
-                  </span>
-                </div>
-              </div>
-
-              <span class="block w-[120px] h-px bg-[#e5e6ea]" />
             </div>
           </div>
         </div>
 
-        <!-- Footer (Figma 34:3643) -->
-        <div class="flex items-center justify-between h-[68px] px-[40px] py-[16px] shrink-0 bg-white border-t border-[#e5e6ea]">
-          <button type="button" class="sec-btn h-[36px] min-w-[100px] px-[12px]" @click="close">
-            <span class="text-[14px] font-medium text-[#61667c] leading-[1.5]" style="text-shadow: 0px 1px 1px rgba(0,0,0,0.08);">Cancel</span>
-          </button>
+        <!-- Footer (Figma 88:43369): no Cancel (Close is in the header). The bill total shows on the
+             left only while the Amount field / line-items Total is scrolled out of view. -->
+        <div class="flex items-center justify-between gap-[16px] h-[68px] px-[40px] py-[16px] shrink-0 bg-white border-t border-[#e5e6ea]">
+          <Transition name="footer-total">
+            <p v-if="!totalInView" class="flex items-center gap-[8px] min-w-0 whitespace-nowrap font-medium" aria-live="polite">
+              <span class="text-[12px] text-[#61667c] leading-[1.5]">Total amount</span>
+              <span class="text-[16px] text-[#03102f] leading-[1.4]" style="font-family: 'Reddit Mono', ui-monospace, monospace;">{{ footerTotal }}</span>
+            </p>
+          </Transition>
+          <span class="flex-1" aria-hidden="true" />
           <button
             type="button"
             class="relative flex items-center justify-center h-[36px] min-w-[100px] px-[12px] rounded-[8px] border border-[#2465de] overflow-hidden transition-[filter] duration-150 hover:brightness-110 active:translate-y-[1px]"
@@ -735,6 +740,24 @@ function removeItem(id) { if (lineItems.value.length > 1) lineItems.value = line
 // In Line items mode the bill amount follows the items total
 watch([itemsTotal, billMode], () => { if (billMode.value === 'items') amount.value = money(itemsTotal.value) })
 
+/* ── Footer total: shown while the on-page total is out of the form's viewport ── */
+const scrollEl = ref(null)
+const totalEl = ref(null)
+const totalInView = ref(true)
+// Function ref: only one of the two totals (Amount field / items Total card) is mounted at a time
+function setTotalEl(el) { if (el) totalEl.value = el }
+let totalObserver = null
+watch([scrollEl, totalEl], ([root, target]) => {
+  totalObserver?.disconnect()
+  if (!root || !target?.isConnected) return
+  totalObserver = new IntersectionObserver(([entry]) => { totalInView.value = entry.isIntersecting }, { root, threshold: 0.6 })
+  totalObserver.observe(target)
+}, { flush: 'post' })
+onBeforeUnmount(() => totalObserver?.disconnect())
+const footerTotal = computed(() => billMode.value === 'items'
+  ? `${itemsCurrency.value} ${money(itemsTotal.value)}`
+  : `SGD ${money(num(amount.value))}`)
+
 function formatAmount() {
   const n = parseFloat(String(amount.value).replace(/[^0-9.]/g, ''))
   amount.value = (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -910,6 +933,12 @@ button.field-input[aria-expanded='true'] {
 .form-reveal-leave-active { overflow: hidden; transition: opacity 130ms ease-in; }
 .form-reveal-leave-to { opacity: 0; }
 
+/* Footer total: rises in like a menu (140ms), fades out quicker (100ms) */
+.footer-total-enter-active { transition: opacity 140ms ease-out, transform 140ms ease-out; }
+.footer-total-leave-active { transition: opacity 100ms ease-in; }
+.footer-total-enter-from { opacity: 0; transform: translateY(4px); }
+.footer-total-leave-to { opacity: 0; }
+
 .scan-modal-enter-active { transition: opacity 200ms ease-out; }
 .scan-modal-leave-active { transition: opacity 130ms ease-in; }
 .scan-modal-enter-from, .scan-modal-leave-to { opacity: 0; }
@@ -1074,6 +1103,7 @@ button.field-input[aria-expanded='true'] {
 @media (prefers-reduced-motion: reduce) {
   .dropdown-enter-active, .dropdown-leave-active,
   .form-reveal-enter-active > *, .form-reveal-leave-active,
+  .footer-total-enter-active, .footer-total-leave-active,
   .pop-enter-active, .scan-modal-enter-active, .scan-modal-leave-active,
   .scan-modal-enter-active .scan-card { transition: none; }
   /* Rest on the Figma frame: band at the bottom with the glow folded below the line */
