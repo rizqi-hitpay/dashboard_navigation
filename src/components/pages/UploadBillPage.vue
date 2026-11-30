@@ -6,7 +6,12 @@
 
       <!-- ── Left: Paper ─────────────────────────────────────────── -->
       <!-- Paper: 640/1440 normally, 440/1080 with the AI panel open (Figma) -->
-      <section class="flex flex-col shrink-0 min-h-0 bg-[#fcfcfd] transition-[width] duration-[280ms] ease-[cubic-bezier(0.4,0,0.2,1)]" :class="aiOpen ? 'w-[40.75%] min-w-[360px]' : 'w-[44.45%] min-w-[420px]'">
+      <!-- Upload first (compliance, Figma 86:24989): full width with the dropzone centred until a
+           bill is attached, then it narrows to the paper column as the form slides in -->
+      <section
+        class="flex flex-col shrink-0 min-h-0 bg-[#fcfcfd] transition-[width] duration-[280ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+        :class="!formShown ? 'w-full' : aiOpen ? 'w-[40.75%] min-w-[360px]' : 'w-[44.45%] min-w-[420px]'"
+      >
 
         <!-- Preview: drawn by UploadBillFlow's persistent InvoicePaperPane over this column
              (so it doesn't move between Bill details and Review). This column stays as the spacer. -->
@@ -74,8 +79,11 @@
       </section>
 
       <!-- ── Right: Bill details form (Figma 34:3595) ─────────────── -->
-      <!-- flow-right: only this column animates between Bill details ↔ Review (UploadBillFlow) -->
-      <section class="flow-right relative flex flex-col flex-1 min-w-0 min-h-0 border-l border-[#e5e6ea]">
+      <!-- flow-right: only this column animates between Bill details ↔ Review (UploadBillFlow).
+           Hidden until a bill is attached; form-reveal slides it in as the paper column narrows. -->
+      <!-- Explicit duration: the motion is on the section's children, not the section itself -->
+      <Transition name="form-reveal" :duration="{ enter: 400, leave: 130 }">
+      <section v-if="formShown" class="flow-right relative flex flex-col flex-1 min-w-0 min-h-0 border-l border-[#e5e6ea] bg-white">
         <div class="flex-1 min-h-0 overflow-y-auto">
           <div class="flex flex-col gap-[16px] px-[48px] pt-[24px] pb-[24px]">
             <h2 class="text-[16px] font-medium text-[#03102f] leading-[1.4]">Bill details</h2>
@@ -426,6 +434,7 @@
         <!-- Click-away layer for open dropdowns -->
         <div v-if="openMenu" class="fixed inset-0 z-10" @click="openMenu = null" />
       </section>
+      </Transition>
 
     <!-- Scanning overlay — covers the whole page while extracting (Figma 37:8912) -->
     <Teleport to="body">
@@ -453,6 +462,7 @@
 
     <!-- Preview switcher: how extraction matches the vendor -->
     <div
+      v-if="formShown"
       class="fixed bottom-[84px] left-[22%] -translate-x-1/2 z-[60] flex items-center gap-[4px] p-[4px] rounded-full bg-white border border-[#e5e6ea]"
       style="box-shadow: 0px 8px 24px rgba(3,16,47,0.16);"
     >
@@ -523,6 +533,8 @@ const dragging = ref(false)
 const fileName = ref('')
 const progress = ref(0)
 const scanning = ref(false)
+// Uploading a bill is required: the form only appears once one is attached
+const formShown = ref(false)
 const ZOOM_MIN = 50
 const ZOOM_MAX = 200
 let timers = []
@@ -552,8 +564,10 @@ function startUpload(name) {
     if (progress.value >= 100) {
       clearInterval(progressTimer)
       paper.value = 'attached'
-      later(() => { scanning.value = true }, 600)
-      later(finishScan, 600 + 2600)
+      // Hold the "attached" confirmation, reveal the form, then scan once it has settled
+      later(() => { formShown.value = true }, 500)
+      later(() => { scanning.value = true }, 500 + 700)
+      later(finishScan, 500 + 700 + 2600)
     }
   }, 110)
 }
@@ -569,11 +583,15 @@ function finishScan() {
 function cancelScan() {
   clearTimers()
   scanning.value = false
+  formShown.value = true
   paper.value = 'preview'
 }
 
+// Removing the bill goes back to the upload-only state (the form needs a document)
 function removeFile() {
   clearTimers()
+  openMenu.value = null
+  formShown.value = false
   paper.value = 'empty'
   fileName.value = ''
   progress.value = 0
@@ -880,6 +898,18 @@ button.field-input[aria-expanded='true'] {
 .pop-enter-active { transition: opacity 200ms ease-out, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .pop-enter-from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
 
+/* Form reveal (Motion guideline, step-enter curve): the paper column narrows over 280ms while the
+   form's contents rise in from the right, starting a beat later so the column has begun to open.
+   Contents keep a minimum width while the column grows, so they clip instead of reflowing. */
+.form-reveal-enter-active { overflow: hidden; }
+.form-reveal-enter-active > * {
+  min-width: 520px;
+  transition: opacity 260ms cubic-bezier(0.32, 0.72, 0, 1) 80ms, transform 320ms cubic-bezier(0.32, 0.72, 0, 1) 80ms;
+}
+.form-reveal-enter-from > * { opacity: 0; transform: translateX(32px); }
+.form-reveal-leave-active { overflow: hidden; transition: opacity 130ms ease-in; }
+.form-reveal-leave-to { opacity: 0; }
+
 .scan-modal-enter-active { transition: opacity 200ms ease-out; }
 .scan-modal-leave-active { transition: opacity 130ms ease-in; }
 .scan-modal-enter-from, .scan-modal-leave-to { opacity: 0; }
@@ -1043,6 +1073,7 @@ button.field-input[aria-expanded='true'] {
 
 @media (prefers-reduced-motion: reduce) {
   .dropdown-enter-active, .dropdown-leave-active,
+  .form-reveal-enter-active > *, .form-reveal-leave-active,
   .pop-enter-active, .scan-modal-enter-active, .scan-modal-leave-active,
   .scan-modal-enter-active .scan-card { transition: none; }
   /* Rest on the Figma frame: band at the bottom with the glow folded below the line */
