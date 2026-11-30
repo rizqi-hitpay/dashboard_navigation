@@ -38,7 +38,8 @@
 
           <!-- Main content -->
           <main class="flex-1 bg-white overflow-hidden min-w-0 min-h-0" style="box-shadow: 0px 3px 22px 0px rgba(38,42,50,0.08), 0px 1px 1px 0px rgba(0,0,0,0.08);">
-            <router-view />
+            <!-- Full-page routes draw over the shell (App.vue); keep showing the last page here -->
+            <router-view v-if="shellRoute" :route="shellRoute" />
           </main>
         </template>
       </div>
@@ -116,6 +117,12 @@ const financeLocked = computed(() => activeProduct.value === 2 && !financeUnlock
 const mobileNavOpen = ref(false)
 const route = useRoute()
 const router = useRouter()
+
+// The shell stays mounted under full-page routes (Upload bills…), which App.vue draws on top.
+// Its content area keeps the last regular page, so it's what the full page rises over / reveals.
+const lastShellRoute = ref(null)
+watch(() => route.fullPath, () => { if (!route.meta.fullPage) lastShellRoute.value = { ...route } }, { immediate: true })
+const shellRoute = computed(() => (route.meta.fullPage ? lastShellRoute.value : route))
 watch(() => route.fullPath, () => { mobileNavOpen.value = false })
 
 // Employee/Admin switcher only matters on the Claims pages
