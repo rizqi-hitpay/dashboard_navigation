@@ -136,57 +136,43 @@
                   </Transition>
                 </div>
 
-                <!-- Payment method -->
-                <div class="relative flex flex-col gap-[4px] w-full">
-                  <span class="field-label">Payment method</span>
-                  <!-- Selected (Figma 49:25391) -->
-                  <div v-if="payMethod" class="flex items-center gap-[16px] w-full px-[12px] py-[8px] rounded-[8px] border border-[#e5e6ea] bg-[#fcfcfd]">
-                    <div class="flex flex-1 min-w-0 flex-col">
-                      <span class="flex items-start gap-[4px]">
-                        <span class="text-[14px] font-medium text-[#03102f] leading-[1.5]">{{ payMethod.name }}</span>
-                        <span class="chip">{{ payMethod.currency }}</span>
-                      </span>
-                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5] truncate">{{ payMethodMeta(payMethod) }}</span>
-                    </div>
-                    <PayMeta :method="payMethod" />
-                    <button type="button" class="sec-btn h-[28px] px-[8px]" @click="toggleMenu('pay')">
-                      <span class="text-[12px] font-medium text-[#61667c] leading-[1.5]" style="text-shadow: 0px 1px 1px rgba(0,0,0,0.08);">Change</span>
-                    </button>
-                  </div>
-                  <button v-else type="button" class="field-input justify-between text-left" :aria-expanded="openMenu === 'pay'" @click="toggleMenu('pay')">
-                    <span class="flex-1 text-[#9295a5]">Please select one</span>
-                    <img :src="chevronDownIcon" width="16" height="16" alt="" class="shrink-0 transition-transform duration-200" :class="openMenu === 'pay' ? 'rotate-180' : ''" />
-                  </button>
-                  <!-- Payment method dropdown (Figma 44:17378) -->
-                  <Transition name="dropdown">
-                    <div v-if="openMenu === 'pay'" class="dropdown" :class="payMethod ? 'top-[80px]' : 'top-[68px]'" role="listbox">
-                      <div class="flex flex-col gap-[4px] pb-[8px]">
-                        <button
-                          v-for="m in payMethods"
-                          :key="m.id"
-                          type="button"
-                          role="option"
-                          :aria-selected="payMethod?.id === m.id"
-                          class="dropdown-option"
-                          :class="payMethod?.id === m.id ? 'bg-[#f5f6f9]' : ''"
-                          @click="pickPayMethod(m)"
-                        >
-                          <span class="flex flex-1 min-w-0 flex-col gap-[4px] text-left">
-                            <span class="flex items-center gap-[8px]">
-                              <span class="text-[14px] text-[#03102f] leading-[1.5]">{{ m.name }}</span>
-                              <span class="chip">{{ m.currency }}</span>
+                <!-- Payment method (Figma 99:16790): the vendor's payout options as radio rows,
+                     each with its delivery time + fee, and "New payment details" underneath -->
+                <div class="flex flex-col gap-[4px] w-full">
+                  <span id="pay-method-label" class="field-label">Payment method</span>
+                  <template v-if="vendor">
+                    <div class="flex flex-col gap-[8px] w-full">
+                      <div class="flex flex-col gap-[12px] w-full py-[8px] rounded-[8px] border border-[#e5e6ea] bg-[#fcfcfd]" role="radiogroup" aria-labelledby="pay-method-label">
+                        <template v-for="(m, i) in payMethods" :key="m.id">
+                          <span v-if="i > 0" class="block h-px w-full bg-[#e5e6ea]" aria-hidden="true" />
+                          <label class="pay-option flex items-center gap-[12px] w-full px-[12px] cursor-pointer">
+                            <input v-model="payMethodId" type="radio" name="pay-method" :value="m.id" class="sr-only" />
+                            <span class="radio" :class="{ 'radio--on': payMethodId === m.id }" aria-hidden="true">
+                              <img v-if="payMethodId === m.id" :src="radioActiveIcon" width="22" height="22" alt="" class="radio-dot" />
                             </span>
-                            <span class="text-[12px] text-[#61667c] leading-[1.5]">{{ payMethodMeta(m) }}</span>
-                          </span>
-                          <PayMeta :method="m" />
-                        </button>
-                        <button type="button" class="add-new" @click="openMenu = null">
+                            <span class="flex flex-1 min-w-0 flex-col">
+                              <span class="flex items-start gap-[4px]">
+                                <span class="text-[14px] font-medium text-[#03102f] leading-[1.5]">{{ m.name }}</span>
+                                <span class="chip">{{ m.currency }}</span>
+                              </span>
+                              <span class="text-[12px] font-medium text-[#61667c] leading-[1.5] truncate">{{ payMethodMeta(m) }}</span>
+                            </span>
+                            <PayMeta :method="m" />
+                          </label>
+                        </template>
+                      </div>
+                      <div class="flex justify-center w-full">
+                        <button type="button" class="flex items-center gap-[6px] h-[28px] px-[8px] rounded-[8px] hover:bg-[#f5f6f9] transition-colors duration-150">
                           <img :src="plusGreyIcon" width="16" height="16" alt="" />
-                          <span>Add New</span>
+                          <span class="text-[12px] font-medium text-[#61667c] leading-[1.5]">New payment details</span>
                         </button>
                       </div>
                     </div>
-                  </Transition>
+                  </template>
+                  <!-- No vendor yet: nothing to pay out to -->
+                  <span v-else class="field-input field-input--disabled cursor-not-allowed">
+                    <span class="flex-1 text-[#9295a5]">Select a vendor first</span>
+                  </span>
                 </div>
 
                 <!-- Schedule payment -->
@@ -492,6 +478,7 @@ import calendarIcon from '../../assets/icons/upload-bill/calendar.svg'
 import ellipse37 from '../../assets/icons/upload-bill/ellipse37.svg'
 import plusWhiteIcon from '../../assets/icons/upload-bill/plus-white.svg'
 import plusGreyIcon from '../../assets/icons/upload-bill/plus-grey.svg'
+import radioActiveIcon from '../../assets/icons/upload-bill/radio-active.svg'
 import checkWhiteIcon from '../../assets/icons/upload-bill/check-white.svg'
 import modalXIcon from '../../assets/icons/upload-bill/modal-x.svg'
 import binRedIcon from '../../assets/icons/upload-bill/bin-red.svg'
@@ -623,8 +610,8 @@ const vendors = [
 const categories = ['Fashion', 'Utilities', 'Software', 'Office supplies', 'Logistics', 'Marketing']
 const billModes = [{ id: 'total', label: 'Total amount' }, { id: 'items', label: 'Line items' }]
 const payMethods = [
-  { id: 'swift', name: 'SWIFT', currency: 'SGD', bank: 'DBS Bank', last4: '1234', eta: '2-5 business days', fee: 'SGD 25.00' },
-  { id: 'local', name: 'Local transfer', currency: 'AUD', bank: 'DBS Bank', last4: '6757', eta: '2-5 business days', fee: null },
+  { id: 'swift', name: 'SWIFT', currency: 'SGD', last4: '1234', eta: '2-5 business days', fee: 'SGD 25.00' },
+  { id: 'fast', name: 'FAST', currency: 'SGD', last4: '1234', eta: '1-2 business days', fee: 'SGD 20.00' },
 ]
 
 const vendor = ref(null)
@@ -633,7 +620,8 @@ const vendorNotFound = ref(false)
 const extracted = ref(false)
 const billMode = ref('total')
 const amount = ref('0.00')
-const payMethod = ref(null)
+// The first payout option is picked by default (Figma 99:16790)
+const payMethodId = ref(payMethods[0].id)
 const schedule = ref(false)
 // FieldRows stores values keyed by field label
 const form = reactive({ 'Invoice number': '', 'Invoice date': '', 'Due date': '', Category: '', Description: '' })
@@ -648,7 +636,7 @@ const invoiceRows = [
   [{ label: 'Description', type: 'textarea', placeholder: 'What is invoice about' }],
 ]
 
-const payMethodMeta = (m) => `${m.bank} • ${vendor.value?.name || 'Vendor'} / **** ${m.last4}`
+const payMethodMeta = (m) => `${vendor.value?.name || 'Vendor'} / **** ${m.last4}`
 
 function applyExtraction() {
   extracted.value = true
@@ -678,7 +666,7 @@ function resetForm() {
   extracted.value = false
   vendor.value = null
   vendorNotFound.value = false
-  payMethod.value = null
+  payMethodId.value = payMethods[0].id
   amount.value = '0.00'
   lineItems.value = [blankItem()]
   Object.assign(form, { 'Invoice number': '', 'Invoice date': '', 'Due date': '', Category: '', Description: '' })
@@ -696,7 +684,6 @@ function toggleMenu(id) {
   }
 }
 function pickVendor(v) { vendor.value = v; vendorNotFound.value = false; openMenu.value = null }
-function pickPayMethod(m) { payMethod.value = m; openMenu.value = null }
 
 /* ── Line items (Figma 54:29716) ── */
 const ITEM_CURRENCIES = ['SGD', 'USD', 'EUR', 'GBP', 'MYR', 'IDR']
@@ -872,6 +859,23 @@ button.field-input[aria-expanded='true'] {
   line-height: 1.5;
   color: #002771;
 }
+
+/* Radio (Figma Radiobutton, 16px): white with input shadow → blue dot (asset carries its shadow) */
+.radio {
+  position: relative;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 100px;
+  border: 1px solid #e5e6ea;
+  background: #ffffff;
+  box-shadow: 0px 1px 3px 0px rgba(0,0,0,0.04), 0px 1.5px 1.5px 0px rgba(0,0,0,0.09);
+  transition: border-color 150ms ease;
+}
+.radio--on { border: 0; background: transparent; box-shadow: none; }
+.radio-dot { position: absolute; top: -2px; left: -3px; max-width: none; }
+.pay-option:hover .radio:not(.radio--on) { border-color: #a6b3cd; }
+.pay-option:has(input:focus-visible) .radio { outline: 2px solid #b3cdfe; outline-offset: 2px; }
 
 /* Dropdown Select (Figma 45:21929 / 44:17378) */
 .dropdown {
