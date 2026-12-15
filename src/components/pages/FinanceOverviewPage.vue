@@ -1,5 +1,5 @@
 <template>
-  <!-- Finance Overview (Figma 6429:16657) -->
+  <!-- Finance Overview (Figma 6429:16657; balances-first layout 6462:10472) -->
   <div class="h-full overflow-y-auto bg-white">
 
     <!-- "Top Title" -->
@@ -25,48 +25,77 @@
       <!-- Cash and approvals -->
       <div class="flex gap-6 items-stretch">
 
-        <!-- Cash position -->
-        <section class="card flex flex-1 min-w-0 flex-col gap-6 p-4">
-          <div class="flex items-center gap-3">
-            <h2 class="card-title flex-1 min-w-0">Cash position</h2>
-            <button type="button" class="link-btn" @click="go('/cards/balance', 'Balance')">View balances</button>
-          </div>
-
-          <div class="flex flex-col gap-4">
-            <div class="flex gap-8 items-start">
-              <div class="flex flex-1 min-w-0 flex-col gap-1">
-                <p class="text-[13px] leading-[1.5] text-[#61667c]">Free to use</p>
-                <p class="mono-display text-[#03102f]">SGD 183,200.00</p>
-                <p class="text-[12px] leading-[1.5] text-[#61667c]">After S$ 38,110.00 committed in the next 14 days</p>
-              </div>
-              <div class="flex flex-col gap-1 w-[258px] shrink-0 whitespace-nowrap">
-                <p class="text-[13px] leading-[1.5] text-[#61667c]">Incoming settlements</p>
-                <p class="mono-display text-[#238b5b]">SGD 22,150.00</p>
-                <p class="text-[12px] leading-[1.5] text-[#61667c]">Arriving by Fri, 27 Nov</p>
-              </div>
-            </div>
-
-            <!-- Cash allocation -->
-            <div class="flex h-[10px] rounded-[5px] overflow-hidden">
-              <div class="flex-1 min-w-0 bg-[#2465de]" />
-              <div class="shrink-0 bg-[#eaa00c]" style="width: 17.2%" />
-            </div>
-
-            <div class="flex gap-5">
-              <span class="legend"><i class="dot bg-[#2465de]" />Free S$ 183,200.00</span>
-              <span class="legend"><i class="dot bg-[#eaa00c]" />Committed S$ 38,110.00</span>
-            </div>
-          </div>
-
+        <!-- Left: balances up top, cash position below (Figma 6462:10472) -->
+        <div class="flex flex-1 min-w-0 flex-col gap-4">
           <!-- Balance details -->
-          <div class="flex gap-3">
-            <div v-for="b in balances" :key="b.label" class="flex flex-1 min-w-0 flex-col gap-1 p-3 rounded-lg bg-[#f8f9fc]">
-              <p class="text-[12px] leading-[1.5] text-[#61667c]">{{ b.label }}</p>
-              <p class="mono-semibold text-[13px] text-[#03102f] whitespace-nowrap">{{ b.value }}</p>
-              <p class="text-[12px] leading-[1.5]" :class="b.warn ? 'text-[#bd8400]' : 'text-[#61667c]'">{{ b.note }}</p>
+          <div ref="balancesEl" class="relative flex gap-3">
+            <div v-for="b in balances" :key="b.label" class="card flex flex-1 min-w-0 flex-col gap-1 pt-2 px-3 pb-3 overflow-hidden">
+              <div class="flex items-center justify-between gap-2">
+                <p class="flex-1 min-w-0 truncate text-[12px] leading-[1.5] text-[#61667c]">{{ b.label }}</p>
+                <button type="button" class="link-btn" @click="b.details ? (detailsOpen = true) : go(b.url, b.item)">{{ b.action }}</button>
+              </div>
+              <p class="mono-title text-[#03102f]">{{ b.value }}</p>
+              <p class="text-[12px] leading-[1.5] text-[#61667c]">{{ b.note }}</p>
             </div>
+
+            <!-- HitPay balance details: floats over the balance row (Figma 6464:11526) -->
+            <Transition name="balance-pop">
+              <div
+                v-if="detailsOpen"
+                class="balance-details absolute left-0 right-0 top-0 z-20 flex flex-col gap-3 pt-2 px-3 pb-3 rounded-lg border border-[#e5e6ea] bg-white overflow-hidden"
+                role="dialog"
+                aria-label="HitPay balance details"
+              >
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="flex-1 min-w-0 truncate text-[12px] leading-[1.5] text-[#61667c]">HitPay balance</p>
+                    <button type="button" class="link-btn" @click="detailsOpen = false">Close details</button>
+                  </div>
+                  <p class="mono-title text-[#03102f]">S$ 182,400.00</p>
+                  <p class="text-[12px] leading-[1.5] text-[#61667c]">Approximately total in SGD across 5 currencies</p>
+                </div>
+                <img :src="balanceDivider" alt="" width="738" height="1" class="block h-px w-full" />
+                <div class="flex gap-2">
+                  <div v-for="c in currencyBalances" :key="c.code" class="flex flex-1 min-w-0 flex-col gap-1 p-2 rounded-lg bg-[#f8f9fc] overflow-hidden">
+                    <p class="text-[12px] leading-[1.5] text-[#61667c]">{{ c.code }}</p>
+                    <p class="mono-semibold text-[13px] leading-[1.4] text-[#03102f] whitespace-nowrap">{{ c.amount }}</p>
+                  </div>
+                </div>
+              </div>
+            </Transition>
           </div>
-        </section>
+
+          <!-- Cash position -->
+          <section class="card flex flex-col gap-3 p-4">
+            <h2 class="card-title">Cash position</h2>
+
+            <div class="flex flex-col gap-4">
+              <div class="flex gap-8 items-start">
+                <div class="flex flex-1 min-w-0 flex-col gap-1">
+                  <p class="text-[13px] leading-[1.5] text-[#61667c]">Free to use</p>
+                  <p class="mono-title text-[#03102f]">SGD 183,200.00</p>
+                  <p class="text-[12px] leading-[1.5] text-[#61667c]">After S$ 38,110.00 committed in the next 14 days</p>
+                </div>
+                <div class="flex flex-col gap-1 w-[258px] shrink-0 whitespace-nowrap">
+                  <p class="text-[13px] leading-[1.5] text-[#61667c]">Incoming settlements</p>
+                  <p class="mono-title text-[#238b5b]">SGD 22,150.00</p>
+                  <p class="text-[12px] leading-[1.5] text-[#61667c]">Arriving by Fri, 27 Nov</p>
+                </div>
+              </div>
+
+              <!-- Cash allocation -->
+              <div class="flex h-[10px] rounded-[5px] overflow-hidden">
+                <div class="flex-1 min-w-0 bg-[#2465de]" />
+                <div class="shrink-0 bg-[#eaa00c]" style="width: 17.2%" />
+              </div>
+
+              <div class="flex gap-5">
+                <span class="legend"><i class="dot bg-[#2465de]" />Free S$ 183,200.00</span>
+                <span class="legend"><i class="dot bg-[#eaa00c]" />Committed S$ 38,110.00</span>
+              </div>
+            </div>
+          </section>
+        </div>
 
         <!-- Needs your action -->
         <section class="card flex flex-col w-[384px] shrink-0">
@@ -225,7 +254,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { activeItems } from '../../composables/useSidebarActiveItem.js'
 
@@ -235,6 +264,7 @@ import check2Icon from '../../assets/icons/finance-overview/check-2.svg'
 import alertIcon from '../../assets/icons/finance-overview/alert.svg'
 import documentCheckIcon from '../../assets/icons/finance-overview/document-check.svg'
 import sendMoneySmIcon from '../../assets/icons/finance-overview/send-money-sm.svg'
+import balanceDivider from '../../assets/icons/finance-overview/balance-divider.svg'
 import chartLine from '../../assets/icons/finance-overview/chart-line.svg'
 import dollarPaperIcon from '../../assets/icons/finance-overview/dollar-paper.svg'
 import sendMoneyIcon from '../../assets/icons/finance-overview/send-money.svg'
@@ -253,10 +283,36 @@ function go(url, item) {
   router.push(url)
 }
 
+// HitPay balance per currency, shown in the floating details card
+const currencyBalances = [
+  { code: 'SGD', amount: 'S$ 2,400.00' },
+  { code: 'USD', amount: 'US$ 40,000.00' },
+  { code: 'EUR', amount: '€ 30,000.00' },
+  { code: 'GBP', amount: '£ 25,000.00' },
+  { code: 'AUD', amount: 'A$ 50,000.00' },
+]
+// Floating details: closes on "Close details", Escape or a click outside the balance row
+const detailsOpen = ref(false)
+const balancesEl = ref(null)
+function onDocClick(e) {
+  if (detailsOpen.value && balancesEl.value && !balancesEl.value.contains(e.target)) detailsOpen.value = false
+}
+function onDocKey(e) {
+  if (e.key === 'Escape') detailsOpen.value = false
+}
+onMounted(() => {
+  document.addEventListener('mousedown', onDocClick)
+  document.addEventListener('keydown', onDocKey)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDocClick)
+  document.removeEventListener('keydown', onDocKey)
+})
+
+// Balances lead the page (Figma 6462:10472)
 const balances = [
-  { label: 'HitPay balance', value: 'S$ 182,400.00', note: 'From Payments' },
-  { label: 'Card balance', value: 'S$ 38,910.00', note: 'Covers about 5 weeks of spend', warn: true },
-  { label: 'Total across currencies', value: 'S$ 221,310.00', note: "SGD, USD, MYR at today's rate" },
+  { label: 'HitPay balance', value: 'S$ 182,400.00', note: 'Approximately total in SGD across 5 currencies', action: 'See details', details: true },
+  { label: 'Card balance', value: 'S$ 38,910.00', note: 'Available across 12 active cards', action: 'Top up card balance', url: '/cards/balance', item: 'Balance' },
 ]
 
 const PURPLE = '#f7edfd'
@@ -392,6 +448,28 @@ const products = [
   font-weight: 500;
   line-height: 1.4;
   color: #03102f;
+}
+/* Shadow/Normal on the floating HitPay balance details */
+.balance-details {
+  box-shadow: 0px 3px 22px 0px rgba(38, 42, 50, 0.09);
+}
+/* Fade only, no movement: the details card opens exactly on top of the
+   HitPay card, so its label and amount stay put instead of ghosting */
+.balance-pop-enter-active,
+.balance-pop-leave-active {
+  transition: opacity 120ms ease;
+}
+.balance-pop-enter-from,
+.balance-pop-leave-to {
+  opacity: 0;
+}
+/* Mono/Title/Medium */
+.mono-title {
+  font-family: 'Reddit Mono', ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 /* Mono/Display/Medium */
 .mono-display {

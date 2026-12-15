@@ -1,18 +1,42 @@
 <template>
   <div class="flex flex-col gap-3 w-full">
     <!-- Sidebar v4 "Sidemenu_Group": groups 12px apart, header → items 2px -->
-    <div
-      v-for="(section, i) in sections"
-      :key="section.header || 'main-' + i"
-      class="flex flex-col gap-0.5 w-full"
-    >
-      <!-- "Sidebar Head" -->
-      <div v-if="section.header" class="flex items-center gap-2 pb-1 pl-2">
+    <template v-for="(section, i) in sections" :key="section.header || 'main-' + i">
+    <!-- Level-2 style: grey rule between groups (Figma 6461:3030 "Line 10") -->
+    <img v-if="dividers && i > 0" :src="dividerLine" alt="" width="204" height="1" class="block h-px w-full" />
+    <div class="flex flex-col gap-0.5 w-full">
+      <!-- "Sidebar Head": with an icon it's the level-2 header that collapses its group -->
+      <button
+        v-if="section.header && section.icon"
+        type="button"
+        class="flex items-center gap-2 pb-1 pl-2 pr-1 w-full text-left"
+        :aria-expanded="!collapsed[section.header]"
+        @click="collapsed[section.header] = !collapsed[section.header]"
+      >
+        <img :src="section.icon" alt="" width="14" height="14" class="block shrink-0" />
+        <span class="flex flex-1 min-w-0 items-center gap-2">
+          <span class="section-head section-head--dark min-w-0 truncate">{{ section.header }}</span>
+          <NavBadge v-if="section.headerNew" variant="new-chip" />
+        </span>
+        <span class="relative size-[10px] shrink-0">
+          <img
+            :src="caretIcon"
+            alt=""
+            class="absolute left-[14%] right-[14%] top-[10%] bottom-1/4 block transition-transform duration-200"
+            :style="{ width: '72%', height: '65%', transform: collapsed[section.header] ? 'rotate(90deg)' : 'rotate(180deg)' }"
+          />
+        </span>
+      </button>
+      <div v-else-if="section.header" class="flex items-center gap-2 pb-1 pl-2">
         <span class="section-head flex-1 min-w-0">{{ section.header }}</span>
         <NavBadge v-if="section.headerNew" variant="new-chip" />
       </div>
       <!-- "Menu Group" -->
-      <div class="flex flex-col w-full">
+      <div
+        class="grid transition-[grid-template-rows] duration-200 ease-out"
+        :style="{ gridTemplateRows: collapsed[section.header] ? '0fr' : '1fr' }"
+      >
+      <div class="flex flex-col w-full overflow-hidden">
         <SidebarMenuItem
           v-for="item in section.items"
           :key="item.id || item.label"
@@ -27,22 +51,33 @@
           :show-beta="item.showBeta"
           :show-beta-chip="item.showBetaChip"
           :show-new-chip="item.showNewChip"
+          :show-arrow="item.showArrow"
           :submenu-items="item.submenuItems || []"
           @click="$emit('select', item)"
         />
       </div>
+      </div>
     </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import SidebarMenuItem from './SidebarMenuItem.vue'
+import { reactive } from 'vue'
 import NavBadge from './NavBadge.vue'
+import dividerLine from '../../assets/icons/sidebar-v4/section-divider.svg'
+import caretIcon from '../../assets/icons/sidebar-v4/section-caret.svg'
 
 defineProps({
   sections: { type: Array, required: true },
   activeKey: { type: String, default: null },
+  // Level-2 style: rules between groups
+  dividers: { type: Boolean, default: false },
 })
+
+// Groups collapsed via their header caret, by header
+const collapsed = reactive({})
 defineEmits(['select'])
 </script>
 
@@ -51,9 +86,15 @@ defineEmits(['select'])
 .section-head {
   font-family: 'Reddit Mono', ui-monospace, monospace;
   font-weight: 500;
-  font-size: 10px;
+  /* 10px normally; the /menu-font preview's 13px option uses 11px + 0.5px tracking */
+  font-size: var(--section-font, 10px);
+  letter-spacing: var(--section-tracking, normal);
   line-height: 1.5;
   color: #9295a5;
   text-transform: uppercase;
+}
+/* Level-2 header: text/400 */
+.section-head--dark {
+  color: #61667c;
 }
 </style>

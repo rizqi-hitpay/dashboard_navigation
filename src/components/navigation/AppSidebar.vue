@@ -19,7 +19,7 @@
     </div>
 
     <!-- Title: logo + product switcher -->
-    <div v-else class="shrink-0 flex flex-col gap-4 pt-4 pb-2 px-2 border-b border-[#f2f2f4]">
+    <div v-else class="shrink-0 flex flex-col gap-4 pt-4 pb-2 px-3 border-b border-[#f2f2f4]">
       <div class="flex flex-col items-start px-2">
         <div class="flex items-end gap-[5.907px]">
           <img :src="logogram" alt="" width="18.023" height="18" class="block w-[18.023px] h-[18px]" />
@@ -61,7 +61,7 @@
             v-html="item.active ? item.svgActive : item.svg"
           />
           <span
-            class="flex-1 min-w-0 truncate text-[12px] leading-[1.5] transition-colors duration-150"
+            class="flex-1 min-w-0 truncate text-[length:var(--menu-font,12px)] leading-[1.5] transition-colors duration-150"
             :class="item.active ? 'text-[#03102f]' : 'text-[#61667c] product-row__label'"
           >{{ item.label }}</span>
         </div>
@@ -70,7 +70,7 @@
 
     <!-- Main Menu: product menu (grey/75 fill), or the Settings drill-down (no fill) -->
     <div
-      class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 transition-colors duration-150"
+      class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 transition-colors duration-150"
       :class="settingsOpen ? 'bg-[#fcfcfd]' : 'bg-[#f6f6f9]'"
     >
       <Transition :name="transitionName" mode="out-in">

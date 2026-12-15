@@ -1,14 +1,16 @@
 <template>
-  <div class="flex flex-col h-screen bg-[#f8f9fc] overflow-hidden">
+  <div class="flex flex-col h-screen bg-[#f8f9fc] overflow-hidden" :style="menuFontVars">
+  <!-- Menu font comparison preview (/menu-font): 12px vs 13px menu labels -->
+  <MenuFontBar v-if="menuFontCompare" />
   <!-- Claims prototype: Employee ↔ Admin switcher spans the top of the window -->
   <ClaimsRoleBar v-if="showClaimsRoleBar" />
 
   <div class="flex flex-1 min-h-0 overflow-hidden">
-    <!-- Sidebar v4: one 220px sidebar for every product (Figma 6416:16678).
+    <!-- Sidebar v4: one 240px sidebar for every product (Figma 6461:3030).
          Desktop only, mobile uses the drawer. Studio has no sidebar (Figma: 20:8569) -->
     <div
       v-if="activeProduct !== 3"
-      class="hidden md:flex w-[220px] h-full shrink-0"
+      class="hidden md:flex w-[240px] h-full shrink-0"
     >
       <AppSidebar />
     </div>
@@ -87,6 +89,12 @@ import FinanceGate from './FinanceGate.vue'
 import { financeUnlocked } from '../../composables/useFinanceAuth.js'
 import { financePreview } from '../../composables/useFinancePreview.js'
 import ClaimsRoleBar from './ClaimsRoleBar.vue'
+import MenuFontBar from './MenuFontBar.vue'
+import { menuFontCompare, menuFontSize } from '../../composables/useMenuFontPreview.js'
+// Menu label size, plus section headers that grow with the 13px option
+const menuFontVars = computed(() => menuFontSize.value === 13
+  ? { '--menu-font': '13px', '--section-font': '11px', '--section-tracking': '0.5px' }
+  : { '--menu-font': '12px' })
 
 // Finance (product 2) is gated behind the shared passcode — skipped for now in
 // the /finance preview so finance users land straight in

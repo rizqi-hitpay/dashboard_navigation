@@ -36,6 +36,8 @@ import WebPosPage from '../components/pages/WebPosPage.vue'
 const routes = [
   // Finance preview landing: Finance on top + open (see useFinancePreview.js)
   { path: '/finance', redirect: FINANCE_HOME },
+  // Menu font comparison preview (see useMenuFontPreview.js)
+  { path: '/menu-font', redirect: () => (financePreview.value ? FINANCE_HOME : '/') },
   { path: '/finance/overview', name: 'finance-overview', component: FinanceOverviewPage },
   {
     path: '/',

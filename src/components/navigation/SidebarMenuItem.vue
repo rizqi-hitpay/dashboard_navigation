@@ -1,12 +1,15 @@
 <template>
   <div class="flex flex-col w-full">
     <!-- Sidebar v4 menu row (Figma 6416:16678 — "-> Sidebar/Menu") -->
+    <!-- Without an icon it's the level-2 style (Figma 6461:3030): the active
+         leaf is a white pill with a blue label, an open parent just darkens -->
     <div
       class="menu-row flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
-      :class="active ? 'menu-row--active' : ''"
+      :class="rowClass"
       @click="toggle"
     >
       <img
+        v-if="icon"
         :src="icon"
         :alt="label"
         width="14"
@@ -15,8 +18,8 @@
         :style="iconTint ? { filter: TINT_61667C } : null"
       />
       <span
-        class="flex-1 min-w-0 truncate text-[12px] leading-[1.5] transition-colors duration-150"
-        :class="active ? 'text-[#03102f]' : 'text-[#61667c] menu-row__label'"
+        class="flex-1 min-w-0 truncate text-[length:var(--menu-font,12px)] leading-[1.5] transition-colors duration-150"
+        :class="labelClass"
       >{{ label }}</span>
 
       <div v-if="hasTrailing" class="flex items-center gap-1 shrink-0">
@@ -25,6 +28,7 @@
         <NavBadge v-if="showBeta || showBetaChip" variant="beta-warning" />
         <NavBadge v-if="showNewChip" variant="new-chip" />
         <NavBadge v-if="showWarning" variant="warning" />
+        <img v-if="showArrow" :src="arrowIcon" alt="" width="12" height="12" class="block shrink-0" />
         <img
           v-if="expandable"
           :src="chevronIcon"
@@ -42,16 +46,27 @@
       :style="{ gridTemplateRows: submenuOpen ? '1fr' : '0fr' }"
     >
       <div class="overflow-hidden">
-        <div class="flex flex-col">
+        <div class="relative flex flex-col" :class="icon ? '' : 'pl-2'">
+          <!-- Level-2 style: grey guide line down the submenu (Figma "Line 9") -->
+          <div v-if="!icon" class="submenu-guide absolute left-[22px] top-0 bottom-0 w-px">
+            <img :src="guideLine" alt="" width="78" height="1" class="block" />
+          </div>
           <div
             v-for="item in submenuItems"
             :key="item.label"
-            class="sub-row relative flex items-center gap-2 pl-[28px] pr-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
-            :class="activeSub === item.label ? 'sub-row--active' : ''"
+            class="sub-row relative flex items-center gap-2 pr-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
+            :class="[
+              icon ? 'pl-[28px]' : 'pl-6',
+              activeSub === item.label ? (icon ? 'sub-row--active' : 'sub-row--active-plain') : '',
+            ]"
             @click.stop="selectSub(item)"
           >
+            <!-- Level-2 style: short blue marker on the guide line -->
+            <div v-if="!icon && activeSub === item.label" class="submenu-marker absolute left-[14px] top-1 h-[18px] w-px">
+              <img :src="markerLine" alt="" width="18" height="1" class="block" />
+            </div>
             <img
-              v-if="activeSub === item.label"
+              v-else-if="activeSub === item.label"
               :src="dotIcon"
               alt=""
               width="14"
@@ -59,7 +74,7 @@
               class="absolute left-2 top-1/2 -translate-y-1/2 size-[14px]"
             />
             <span
-              class="flex-1 min-w-0 truncate text-[12px] leading-[1.5] transition-colors duration-150 sub-row__label"
+              class="flex-1 min-w-0 truncate text-[length:var(--menu-font,12px)] leading-[1.5] transition-colors duration-150 sub-row__label"
               :class="activeSub === item.label ? 'text-[#03102f]' : 'text-[#61667c]'"
             >{{ item.label }}</span>
             <div v-if="item.showBeta || item.showBetaChip || item.showCount || item.showWarning" class="flex items-center gap-1 shrink-0">
@@ -79,14 +94,17 @@ import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import NavBadge from './NavBadge.vue'
 import chevronIcon from '../../assets/icons/icon-chevron-right.svg'
+import arrowIcon from '../../assets/icons/sidebar-v4/menu-chevron-right.svg'
 import dotIcon from '../../assets/icons/sidebar-v4/dot.svg'
+import guideLine from '../../assets/icons/sidebar-v4/submenu-guide.svg'
+import markerLine from '../../assets/icons/sidebar-v4/submenu-marker.svg'
 
 // Recolours a black / currentColor <img> icon to text/400 #61667c. Figma's own
 // sidebar-v4 assets already ship in #61667c, so they opt out via iconTint=false.
 const TINT_61667C = 'brightness(0) saturate(100%) invert(41%) sepia(9%) saturate(860%) hue-rotate(191deg) brightness(92%) contrast(86%)'
 
 const props = defineProps({
-  icon: { type: String, required: true },
+  icon: { type: String, default: '' },
   iconTint: { type: Boolean, default: true },
   label: { type: String, required: true },
   url: { type: String, default: '' },
@@ -101,6 +119,8 @@ const props = defineProps({
   showBetaChip: { type: Boolean, default: false },
   showNewChip: { type: Boolean, default: false },
   showWarning: { type: Boolean, default: false },
+  // Level-2 drill-down row (e.g. Finance → Settings): 12px chevron on the right
+  showArrow: { type: Boolean, default: false },
 })
 
 const router = useRouter()
@@ -108,8 +128,22 @@ const isOpen = ref(props.defaultOpen)
 
 const hasTrailing = computed(() =>
   props.showNew || props.showCount || props.showBeta || props.showBetaChip ||
-  props.showNewChip || props.showWarning || props.expandable
+  props.showNewChip || props.showWarning || props.expandable || props.showArrow
 )
+
+// Row + label styling. Icon rows keep the Sidebar v4 look; icon-less rows use
+// the level-2 look: active leaf = white pill + blue Medium label, open parent
+// (has a submenu) = dark label only.
+const rowClass = computed(() => {
+  if (!props.active) return ''
+  if (props.icon) return 'menu-row--active'
+  return props.submenuItems.length ? '' : 'menu-row--active-plain'
+})
+const labelClass = computed(() => {
+  if (!props.active) return 'text-[#61667c] menu-row__label'
+  if (props.icon || props.submenuItems.length) return 'text-[#03102f]'
+  return 'text-[#2465de] font-medium'
+})
 
 // Chevron items toggle on click; submenu items reveal when the parent is active.
 const submenuOpen = computed(() => (props.expandable ? isOpen.value : props.active))
@@ -164,8 +198,23 @@ function selectSub(item) {
 .menu-row--active {
   box-shadow: inset 0 0 0 1px #f2f2f4;
 }
-.menu-row:hover .menu-row__label,
-.sub-row:hover .sub-row__label {
+/* Level-2 style (no icon): active leaf is white with a grey/100 stroke,
+   active sub-item is plain white */
+.menu-row.menu-row--active-plain {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #f2f2f4;
+}
+.sub-row.sub-row--active-plain {
+  background: #ffffff;
+}
+.sub-row--active-plain .sub-row__label {
   color: #03102f;
+}
+/* Figma's line assets (preserveAspectRatio="none") stretched to run down the
+   left edge: a 1px-wide, full-height bar */
+.submenu-guide img,
+.submenu-marker img {
+  width: 1px;
+  height: 100%;
 }
 </style>

@@ -1,26 +1,19 @@
 <template>
-  <SidebarSections :sections="sections" :active-key="activeItem" @select="handleItemClick" />
+  <SidebarSections :sections="sections" :active-key="activeItem" dividers @select="handleItemClick" />
 </template>
 
 <script setup>
-// Finance main menu — Sidebar v4 styling (Figma 6416:16678)
+// Finance main menu: level-2 items without icons, grouped under icon headers (Figma 6462:10125)
 import { computed } from 'vue'
 import SidebarSections from './SidebarSections.vue'
 import { activeItems } from '../../composables/useSidebarActiveItem.js'
 import { claimsRole } from '../../composables/useClaimsRole.js'
 
-import gridIcon from '../../assets/icons/sidebar-v4/grid.svg'
-import paperRollIcon from '../../assets/icons/icon-paper-roll.svg'
-import groupIcon from '../../assets/icons/icon-group.svg'
-import settingIcon from '../../assets/icons/icon-setting.svg'
-import sendMoneyIcon from '../../assets/icons/icon-send-money.svg'
-import usersIcon from '../../assets/icons/icon-users.svg'
-import documentIcon from '../../assets/icons/icon-document.svg'
-import bankCardIcon from '../../assets/icons/icon-bank-card.svg'
-import transactionIcon from '../../assets/icons/icon-transaction.svg'
-import wallet3Icon from '../../assets/icons/icon-wallet-3.svg'
-import billIcon from '../../assets/icons/icon-bill.svg'
-import cardOutIcon from '../../assets/icons/icon-card-out.svg'
+import dollarPaperIcon from '../../assets/icons/sidebar-v4/section-dollar-paper.svg'
+import sendMoneyIcon from '../../assets/icons/sidebar-v4/section-send-money.svg'
+import bankCardIcon from '../../assets/icons/sidebar-v4/section-bank-card.svg'
+import billIcon from '../../assets/icons/sidebar-v4/section-bill.svg'
+import hubIcon from '../../assets/icons/sidebar-v4/section-hub.svg'
 
 const activeItem = activeItems.finance
 
@@ -31,47 +24,58 @@ function handleItemClick(item) {
 
 const sections = computed(() => [
   {
-    items: [
-      // Finance home (Figma 6429:16657)
-      { icon: gridIcon, label: 'Overview', url: '/finance/overview', iconTint: false },
-    ],
+    // Finance home (Figma 6429:16657)
+    items: [{ label: 'Overview', url: '/finance/overview' }],
   },
   {
     header: 'Bill Pay',
+    icon: dollarPaperIcon,
     items: [
-      { icon: paperRollIcon, label: 'Bills', url: '/bills' },
-      { icon: groupIcon, label: 'Vendors', url: '/vendors' },
-      { icon: settingIcon, label: 'Settings', id: 'bill-pay-settings', url: '/settings' },
+      { label: 'Bills', url: '/bills' },
+      { label: 'Vendors', url: '/vendors' },
     ],
   },
   {
     header: 'Send Money',
+    icon: sendMoneyIcon,
     items: [
-      { icon: sendMoneyIcon, label: 'Summary' },
-      { icon: usersIcon, label: 'Beneficiaries' },
-      { icon: documentIcon, label: 'Transfer History' },
+      { label: 'Send Payments' },
+      { label: 'Beneficiaries' },
+      { label: 'Transfer History' },
     ],
   },
   {
-    header: 'Cards',
+    header: 'Spends',
+    icon: bankCardIcon,
     items: [
-      { icon: bankCardIcon, label: 'Cards' },
-      { icon: transactionIcon, label: 'Transactions', url: '/cards/transactions' },
-      { icon: wallet3Icon, label: 'Balance', url: '/cards/balance' },
+      { label: 'Cards', url: '/cards' },
+      { label: 'Transactions', url: '/cards/transactions' },
+      { label: 'Balance', url: '/cards/balance' },
+      { label: 'Cashback' },
     ],
   },
-  // Admin/Owner: "New" on the section + Reimbursements; Employee: Claims only, "New" on the item
+  // Admin/Owner: "New" on the section + Reimbursement; Employee: Claims only, "New" on the item
   {
     header: 'Claims',
+    icon: billIcon,
     headerNew: claimsRole.value === 'admin',
     items: claimsRole.value === 'admin'
       ? [
-          { icon: billIcon, label: 'Claims', url: '/claims' },
-          { icon: cardOutIcon, label: 'Reimbursements', url: '/claims/reimbursements' },
+          { label: 'Claims', url: '/claims' },
+          { label: 'Reimbursement', id: 'Reimbursements', url: '/claims/reimbursements' },
         ]
       : [
-          { icon: billIcon, label: 'Claims', url: '/claims', showNewChip: true },
+          { label: 'Claims', url: '/claims', showNewChip: true },
         ],
+  },
+  {
+    header: 'Others',
+    icon: hubIcon,
+    items: [
+      // Bill Pay settings, opens as its own page
+      { label: 'Settings', id: 'bill-pay-settings', url: '/settings', showArrow: true },
+      { label: 'Team' },
+    ],
   },
 ])
 </script>
