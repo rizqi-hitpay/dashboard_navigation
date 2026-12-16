@@ -36,7 +36,12 @@
         class="grid transition-[grid-template-rows] duration-200 ease-out"
         :style="{ gridTemplateRows: collapsed[section.header] ? '0fr' : '1fr' }"
       >
-      <div class="flex flex-col w-full overflow-hidden">
+      <div class="relative flex flex-col w-full overflow-hidden">
+        <!-- Level-2 style: grey guide line down the whole group (Figma 6461:3030).
+             A group without a header (Finance Overview, Figma 6462:10127) has none -->
+        <div v-if="dividers && section.header" class="group-guide absolute left-[14px] top-0 bottom-0 w-px">
+          <img :src="guideLine" alt="" width="182" height="1" class="block" />
+        </div>
         <SidebarMenuItem
           v-for="item in section.items"
           :key="item.id || item.label"
@@ -52,6 +57,7 @@
           :show-beta-chip="item.showBetaChip"
           :show-new-chip="item.showNewChip"
           :show-arrow="item.showArrow"
+          :flat="dividers && !section.header"
           :submenu-items="item.submenuItems || []"
           @click="$emit('select', item)"
         />
@@ -68,6 +74,7 @@ import { reactive } from 'vue'
 import NavBadge from './NavBadge.vue'
 import dividerLine from '../../assets/icons/sidebar-v4/section-divider.svg'
 import caretIcon from '../../assets/icons/sidebar-v4/section-caret.svg'
+import guideLine from '../../assets/icons/sidebar-v4/submenu-guide.svg'
 
 defineProps({
   sections: { type: Array, required: true },
@@ -82,6 +89,12 @@ defineEmits(['select'])
 </script>
 
 <style scoped>
+/* Figma's line asset (preserveAspectRatio="none") stretched into a 1px-wide,
+   full-height bar down the group's left edge */
+.group-guide img {
+  width: 1px;
+  height: 100%;
+}
 /* Reddit Mono Medium 10 / 1.5, text/300 */
 .section-head {
   font-family: 'Reddit Mono', ui-monospace, monospace;

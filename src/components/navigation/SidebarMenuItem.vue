@@ -4,10 +4,14 @@
     <!-- Without an icon it's the level-2 style (Figma 6461:3030): the active
          leaf is a white pill with a blue label, an open parent just darkens -->
     <div
-      class="menu-row flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
-      :class="rowClass"
+      class="menu-row relative flex items-center gap-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
+      :class="[icon || flat ? 'px-2' : 'pl-[30px] pr-2', rowClass]"
       @click="toggle"
     >
+      <!-- Level-2 style: blue marker on the group's guide line (Figma 6461:3030) -->
+      <div v-if="!icon && !flat && rowClass === 'menu-row--active-plain'" class="submenu-marker absolute left-[14px] top-1 h-[18px] w-px">
+        <img :src="markerLine" alt="" width="18" height="1" class="block" />
+      </div>
       <img
         v-if="icon"
         :src="icon"
@@ -46,9 +50,9 @@
       :style="{ gridTemplateRows: submenuOpen ? '1fr' : '0fr' }"
     >
       <div class="overflow-hidden">
-        <div class="relative flex flex-col" :class="icon ? '' : 'pl-2'">
+        <div class="relative flex flex-col" :class="icon ? '' : 'pl-[30px]'">
           <!-- Level-2 style: grey guide line down the submenu (Figma "Line 9") -->
-          <div v-if="!icon" class="submenu-guide absolute left-[22px] top-0 bottom-0 w-px">
+          <div v-if="!icon" class="submenu-guide absolute left-[44px] top-0 bottom-0 w-px">
             <img :src="guideLine" alt="" width="78" height="1" class="block" />
           </div>
           <div
@@ -121,6 +125,9 @@ const props = defineProps({
   showWarning: { type: Boolean, default: false },
   // Level-2 drill-down row (e.g. Finance → Settings): 12px chevron on the right
   showArrow: { type: Boolean, default: false },
+  // Level-2 row outside any group (Finance Overview, Figma 6462:10127):
+  // 8px padding, no guide-line marker
+  flat: { type: Boolean, default: false },
 })
 
 const router = useRouter()
@@ -132,7 +139,7 @@ const hasTrailing = computed(() =>
 )
 
 // Row + label styling. Icon rows keep the Sidebar v4 look; icon-less rows use
-// the level-2 look: active leaf = white pill + blue Medium label, open parent
+// the level-2 look: active leaf = white pill + dark Medium label, open parent
 // (has a submenu) = dark label only.
 const rowClass = computed(() => {
   if (!props.active) return ''
@@ -142,7 +149,7 @@ const rowClass = computed(() => {
 const labelClass = computed(() => {
   if (!props.active) return 'text-[#61667c] menu-row__label'
   if (props.icon || props.submenuItems.length) return 'text-[#03102f]'
-  return 'text-[#2465de] font-medium'
+  return 'text-[#03102f] font-medium' // Figma 6461:3090: text/500 Medium, blue marker on the guide line
 })
 
 // Chevron items toggle on click; submenu items reveal when the parent is active.
