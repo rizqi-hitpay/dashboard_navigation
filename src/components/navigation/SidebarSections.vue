@@ -4,12 +4,14 @@
     <template v-for="(section, i) in sections" :key="section.header || 'main-' + i">
     <!-- Level-2 style: grey rule between groups (Figma 6461:3030 "Line 10") -->
     <img v-if="dividers && i > 0" :src="dividerLine" alt="" width="204" height="1" class="block h-px w-full" />
-    <div class="flex flex-col gap-0.5 w-full">
+    <!-- A collapsible group keeps its header → items space inside the animated row,
+         so a collapsed header has no leftover space under it -->
+    <div class="flex flex-col w-full" :class="{ 'gap-0.5': !(section.header && section.icon) }">
       <!-- "Sidebar Head": with an icon it's the level-2 header that collapses its group -->
       <button
         v-if="section.header && section.icon"
         type="button"
-        class="flex items-center gap-2 pb-1 pl-2 pr-1 w-full text-left"
+        class="flex items-center gap-2 pl-2 pr-1 w-full text-left"
         :aria-expanded="!collapsed[section.header]"
         @click="collapsed[section.header] = !collapsed[section.header]"
       >
@@ -36,6 +38,8 @@
         class="grid transition-[grid-template-rows] duration-200 ease-out"
         :style="{ gridTemplateRows: collapsed[section.header] ? '0fr' : '1fr' }"
       >
+      <div class="min-h-0 overflow-hidden">
+      <div :class="{ 'pt-1.5': section.header && section.icon }">
       <div class="relative flex flex-col w-full overflow-hidden">
         <!-- Level-2 style: grey guide line down the whole group (Figma 6461:3030).
              A group without a header (Finance Overview, Figma 6462:10127) has none -->
@@ -61,6 +65,8 @@
           :submenu-items="item.submenuItems || []"
           @click="$emit('select', item)"
         />
+      </div>
+      </div>
       </div>
       </div>
     </div>
