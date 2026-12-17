@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-5 pb-2 w-full">
-    <!-- Settings menu (Figma 6421:57327): groups 20px apart, header → list 2px -->
+    <!-- Settings menu (Figma 6487:81139): groups 20px apart, header → list 2px -->
     <div v-for="section in sections" :key="section.header" class="flex flex-col gap-0.5 w-full">
       <!-- "Sidebar Head" -->
       <div class="flex items-center pb-1 px-2">
@@ -115,13 +115,13 @@ function selectSetting(item) {
 </script>
 
 <style scoped>
-/* Reddit Mono Medium 10 / 1.5, text/300 */
+/* Reddit Mono Medium 10 / 1.5, text/400 */
 .section-head {
   font-family: 'Reddit Mono', ui-monospace, monospace;
   font-weight: 500;
   font-size: 10px;
   line-height: 1.5;
-  color: #9295a5;
+  color: #61667c;
   text-transform: uppercase;
 }
 /* "-> Sidebar/Submenu": Default text/400, 4px radius; Hover / Active dark-blue/50tr + text/500, 8px radius */

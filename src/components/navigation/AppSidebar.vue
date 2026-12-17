@@ -2,20 +2,20 @@
   <div class="flex flex-col h-full w-full bg-[#fcfcfd] overflow-hidden">
     <!-- Sidebar v4 — one sidebar for every product (Figma 6416:16678) -->
 
-    <!-- Settings title (Figma 6421:57278): replaces the logo + product switcher -->
+    <!-- Settings title (Figma 6487:81260): replaces the logo + product switcher -->
     <div
       v-if="settingsOpen"
-      class="shrink-0 flex items-center gap-2 p-2 border-b border-[#f2f2f4]"
+      class="shrink-0 flex items-center gap-2 h-[42px] px-4 py-2 border-b border-[#f2f2f4]"
     >
       <button
         type="button"
-        class="flex items-center justify-center shrink-0 size-4 rounded-[4px] hover:bg-[rgba(0,39,113,0.04)] transition-colors duration-150"
+        class="flex items-center justify-center shrink-0 size-[18px] rounded-[4px] hover:bg-[rgba(0,39,113,0.04)] transition-colors duration-150"
         aria-label="Back"
         @click="settingsOpen = false"
       >
-        <img :src="chevronLeft" alt="" width="16" height="16" class="block size-4" />
+        <img :src="chevronLeft" alt="" width="18" height="18" class="block size-[18px]" />
       </button>
-      <span class="flex-1 min-w-0 flex items-center h-8 text-[13px] font-medium leading-[1.5] text-[#03102f]">Settings</span>
+      <span class="flex-1 min-w-0 flex items-center h-8 text-[14px] font-medium leading-[1.5] text-[#03102f]">Settings</span>
     </div>
 
     <!-- Title: logo + product switcher -->
@@ -70,8 +70,8 @@
 
     <!-- Main Menu: product menu (grey/75 fill), or the Settings drill-down (no fill) -->
     <div
-      class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 transition-colors duration-150"
-      :class="settingsOpen ? 'bg-[#fcfcfd]' : 'bg-[#f6f6f9]'"
+      class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden transition-colors duration-150"
+      :class="settingsOpen ? 'p-2 bg-[#fcfcfd]' : 'p-3 bg-[#f6f6f9]'"
     >
       <Transition :name="transitionName" mode="out-in">
         <component :is="menuComponent" :key="menuKey" />
@@ -100,7 +100,7 @@ import { financePreview } from '../../composables/useFinancePreview.js'
 
 import logogram from '../../assets/icons/sidebar-v4/logogram.svg'
 import logotext from '../../assets/icons/sidebar-v4/logotext.svg'
-import chevronLeft from '../../assets/icons/sidebar-v4/chevron-left.svg'
+import chevronLeft from '../../assets/icons/sidebar-v4/chevron-left-18.svg'
 import moneyBulk from '../../assets/icons/sidebar-v4/money-bulk.svg'
 import bag2 from '../../assets/icons/sidebar-v4/bag-2.svg'
 import note2 from '../../assets/icons/sidebar-v4/note-2.svg'

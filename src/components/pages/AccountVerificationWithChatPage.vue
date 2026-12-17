@@ -15,7 +15,8 @@
         <div class="flex flex-col md:flex-row gap-[16px] md:gap-[40px] items-stretch md:items-start w-full h-full min-h-0">
 
           <!-- Sub-submenu: single horizontally-scrollable pill row on mobile
-               (scrollbar hidden, active tab scrolled into view), vertical list on desktop -->
+               (scrollbar hidden, active tab scrolled into view), vertical list on desktop
+               ("->Sidebar/SubSubmenu", Figma 6487:82615: Inter 12 / 1.5, rows 4/8, 8px apart) -->
           <div
             ref="tabScroll"
             class="flex md:flex-col gap-[8px] items-center md:items-start w-full md:w-[280px] shrink-0 px-[16px] md:px-0 pb-0 md:pb-[24px] overflow-x-auto md:overflow-x-visible hide-scrollbar"
@@ -24,13 +25,13 @@
               v-for="tab in tabs"
               :key="tab"
               :aria-current="activeTab === tab ? 'page' : undefined"
-              class="flex gap-[8px] items-center w-auto md:w-full rounded-[8px] text-left cursor-pointer transition-colors duration-150 shrink-0"
-              style="padding: 4px 8px; min-height: 29px;"
+              class="flex gap-[8px] items-center w-auto md:w-full min-h-[29px] md:min-h-0 rounded-[8px] text-left cursor-pointer transition-colors duration-150 shrink-0"
+              style="padding: 4px 8px;"
               :class="activeTab === tab ? 'bg-[rgba(0,39,113,0.04)]' : 'hover:bg-[rgba(0,39,113,0.04)]'"
               @click="selectTab(tab)"
             >
               <span
-                class="text-[14px] leading-[1.5] truncate md:flex-1"
+                class="text-[14px] md:text-[12px] leading-[1.5] truncate md:flex-1"
                 :style="{ color: activeTab === tab ? '#002771' : '#61667c', fontWeight: activeTab === tab ? 500 : 400 }"
               >{{ tab }}</span>
               <span
