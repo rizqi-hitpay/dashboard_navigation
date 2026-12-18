@@ -31,8 +31,8 @@
         <div
           v-for="item in productItems"
           :key="item.label"
-          class="product-row flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
-          :class="item.active ? (item.aiIcon ? 'product-row--toggled' : 'product-row--active') : ''"
+          class="product-row flex gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors duration-150"
+          :class="[item.sub ? 'items-start' : 'items-center', item.active ? (item.aiIcon ? 'product-row--toggled' : 'product-row--active') : '']"
           @click="item.onClick"
         >
           <!-- AI Assistant: two-layer icon (chat-bubble + ai-sparkle) -->
@@ -52,18 +52,24 @@
             width="14"
             height="14"
             class="shrink-0 size-[14px]"
+            :class="{ 'mt-[2px]': item.sub }"
           />
           <!-- Missing state variant: existing currentColor icon, coloured inline -->
           <span
             v-else
             class="product-row__svg shrink-0 size-[14px]"
+            :class="{ 'mt-[2px]': item.sub }"
             :style="{ color: item.active ? '#2465de' : '#61667c' }"
             v-html="item.active ? item.svgActive : item.svg"
           />
-          <span
-            class="flex-1 min-w-0 truncate text-[length:var(--menu-font,12px)] leading-[1.5] transition-colors duration-150"
-            :class="item.active ? 'text-[#03102f]' : 'text-[#61667c] product-row__label'"
-          >{{ item.label }}</span>
+          <span class="flex flex-1 min-w-0 flex-col">
+            <span
+              class="truncate text-[length:var(--menu-font,12px)] leading-[1.5] transition-colors duration-150"
+              :class="item.active ? 'text-[#03102f]' : 'text-[#61667c] product-row__label'"
+            >{{ item.label }}</span>
+            <!-- Available balance under Finance (Figma 6461:9197): Reddit Mono 12, text/400 -->
+            <span v-if="item.sub" class="product-row__sub truncate text-[12px] leading-[1.5] text-[#61667c]">{{ item.sub }}</span>
+          </span>
         </div>
       </div>
     </div>
@@ -104,6 +110,7 @@ import chevronLeft from '../../assets/icons/sidebar-v4/chevron-left-18.svg'
 import moneyBulk from '../../assets/icons/sidebar-v4/money-bulk.svg'
 import bag2 from '../../assets/icons/sidebar-v4/bag-2.svg'
 import note2 from '../../assets/icons/sidebar-v4/note-2.svg'
+import setting2 from '../../assets/icons/sidebar-v4/setting-2.svg'
 import chatBubble from '../../assets/icons/sidebar-v4/chat-bubble.svg'
 import aiSparkle from '../../assets/icons/sidebar-v4/ai-sparkle.svg'
 import chatBubbleActive from '../../assets/icons/sidebar-v4/chat-bubble-active.svg'
@@ -135,10 +142,15 @@ function selectProduct(i) {
 const productItems = computed(() => {
   const payments = { label: 'Payments', active: activeProduct.value === 0, iconActive: moneyBulk, svg: moneyLineSvg, onClick: () => selectProduct(0) }
   const commerce = { label: 'Commerce', active: activeProduct.value === 1, icon: bag2, svgActive: bag2BulkSvg, onClick: () => selectProduct(1) }
-  const finance = { label: 'Finance', active: activeProduct.value === 2, icon: note2, svgActive: note2BulkSvg, onClick: () => selectProduct(2) }
-  const ai = { label: 'AI Assistant', active: agentPanelOpen.value, aiIcon: true, onClick: () => { agentPanelOpen.value = !agentPanelOpen.value } }
+  // Finance shows the HitPay balance under its label (Figma 6461:9197) — same mock
+  // figure as the Finance Overview balance card
+  const finance = { label: 'Finance', sub: 'S$ 182,400.00', active: activeProduct.value === 2, icon: note2, svgActive: note2BulkSvg, onClick: () => selectProduct(2) }
+  // Settings replaces AI Assistant on level 0 (Figma 6461:3069); it drills into the
+  // Settings menu, which hides this list, so it never shows an active state here.
+  // AI Assistant moved to the footer (SidebarAccountWidget)
+  const settings = { label: 'Settings', active: false, icon: setting2, onClick: () => { settingsOpen.value = true } }
   // Finance preview puts Finance on top
-  return financePreview.value ? [finance, payments, commerce, ai] : [payments, commerce, finance, ai]
+  return financePreview.value ? [finance, payments, commerce, settings] : [payments, commerce, finance, settings]
 })
 
 // Labs lives under Payments and swaps the menu by route (like a drill-down).
@@ -187,6 +199,9 @@ watch(settingsOpen, (open) => { transitionName.value = open ? 'settings' : 'side
 }
 .product-row--toggled:hover {
   background: rgba(0, 39, 113, 0.04);
+}
+.product-row__sub {
+  font-family: 'Reddit Mono', ui-monospace, monospace;
 }
 .product-row__svg :deep(svg) {
   display: block;
